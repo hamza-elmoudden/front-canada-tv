@@ -96,3 +96,7 @@ export const ROUTE_INDEX_QUERY = `{
     "en": ${HAS("body", "en")}, "fr": ${HAS("body", "fr")}, ${INDEXING}
   }
 }`;
+
+export const REVIEWS_QUERY = `*[_type == "review"] | order(createdAt desc) {
+  _id, fullname, country, stars, description, createdAt, "plan": plan->title
+}`;

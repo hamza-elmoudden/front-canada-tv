@@ -116,3 +116,14 @@ export type RouteIndexData = {
   plans: (Indexing & Availability & { slug: string; title?: LocaleValue; price?: Prices })[];
   posts: (Indexing & Availability & { slug: string; title?: LocaleValue; publishedAt?: string })[];
 };
+
+export type Review = {
+  _id: string;
+  fullname?: string;
+  /** Free text in the Studio: an ISO alpha-2 code ("CA") or a country name. */
+  country?: string;
+  stars?: number;
+  description?: string;
+  createdAt?: string;
+  plan?: LocaleValue;
+};

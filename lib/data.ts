@@ -1,5 +1,6 @@
 import "server-only";
 
+import { normalizeChannelCount } from "./claims";
 import { sanityFetch } from "./sanity/client";
 import * as q from "./sanity/queries";
 import type {
@@ -14,6 +15,7 @@ import type {
   Plan,
   PlanSection,
   Post,
+  Review,
   RouteIndexData,
 } from "./sanity/types";
 
@@ -31,11 +33,23 @@ export const getPlanSection = () =>
 export const getInfoSections = async () =>
   (await sanityFetch<InfoSection[] | null>(q.INFO_SECTIONS_QUERY)) ?? [];
 
-export const getPlans = async () =>
-  (await sanityFetch<Plan[] | null>(q.PLANS_QUERY)) ?? [];
+/** Plan copy in Sanity quotes its own channel count; keep it in step with lib/claims.ts. */
+function withClaims(plan: Plan): Plan {
+  const fix = (v: Plan["description"]) =>
+    v && { ...v, en: normalizeChannelCount(v.en, "en"), fr: normalizeChannelCount(v.fr, "fr") };
+  return { ...plan, shortDescription: fix(plan.shortDescription), description: fix(plan.description) };
+}
 
-export const getPlan = (slug: string) =>
-  sanityFetch<Plan | null>(q.PLAN_BY_SLUG_QUERY, { slug });
+export const getPlans = async () =>
+  ((await sanityFetch<Plan[] | null>(q.PLANS_QUERY)) ?? []).map(withClaims);
+
+export const getReviews = async () =>
+  (await sanityFetch<Review[] | null>(q.REVIEWS_QUERY)) ?? [];
+
+export const getPlan = async (slug: string) => {
+  const plan = await sanityFetch<Plan | null>(q.PLAN_BY_SLUG_QUERY, { slug });
+  return plan && withClaims(plan);
+};
 
 export async function getPostsPage(page: number, perPage: number) {
   const start = (page - 1) * perPage;
