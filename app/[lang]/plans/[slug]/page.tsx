@@ -3,11 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FreeTrialSection } from "@/components/FreeTrialSection";
 import { JsonLd } from "@/components/JsonLd";
+import { MoviesSlider } from "@/components/MoviesSlider";
 import { OrderForm } from "@/components/OrderForm";
 import { PlanPrice } from "@/components/Price";
 import { toPlanCard } from "@/components/PricingSection";
 import { TestimonialsSection } from "@/components/TestimonialsSection";
+import { WaveDivider } from "@/components/WaveDivider";
 import { getContactInfo, getPlan } from "@/lib/data";
 import { getI18n } from "@/lib/locale";
 import { productNode } from "@/lib/jsonld";
@@ -42,6 +45,10 @@ export default function PlanPage({ params }: PageProps<"/[lang]/plans/[slug]">) 
           <PlanDetails params={params} />
         </Suspense>
       </section>
+      <WaveDivider />
+      <MoviesSlider />
+      <WaveDivider variant="b" />
+      <FreeTrialSection />
       <TestimonialsSection />
     </>
   );
