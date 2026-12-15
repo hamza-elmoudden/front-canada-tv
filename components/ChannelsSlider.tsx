@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { altText } from "@/lib/i18n";
 import { getI18n } from "@/lib/locale";
+import { MarqueeTrack } from "./MarqueeTrack";
 
 // Logos in public/channel/. Filenames contain spaces and "+", so they are URL-encoded.
 const CHANNELS: { file: string; name: string }[] = [
@@ -21,28 +22,26 @@ const CHANNELS: { file: string; name: string }[] = [
 
 export async function ChannelsSlider() {
   const { ui } = await getI18n();
-  // The list is rendered twice so the -50% translate loops seamlessly.
-  const loop = [...CHANNELS, ...CHANNELS];
   return (
     <div id="brands" aria-label={ui.channelsLabel} className="relative z-10 overflow-hidden border-y border-accent/15 bg-tint/10 py-10">
       {/* Edges fade via a mask (not a bg-coloured overlay) so they blend into whatever spectrum colour is behind. */}
       <div className="relative overflow-hidden mask-[linear-gradient(90deg,transparent,#000_80px,#000_calc(100%-80px),transparent)]">
-        <div className="flex w-max animate-scroll-ltr gap-12 hover:[animation-play-state:paused] motion-reduce:animate-none">
-          {loop.map((c, i) => (
-            <div className="group flex shrink-0 flex-col items-center gap-2 px-4 py-2 transition-transform duration-200 hover:scale-110" key={i} aria-hidden={i >= CHANNELS.length}>
+        <MarqueeTrack animation="animate-scroll-ltr" className="flex w-max gap-12 hover:[animation-play-state:paused] motion-reduce:animate-none">
+          {CHANNELS.map((c) => (
+            <div className="group flex shrink-0 flex-col items-center gap-2 px-4 py-2 transition-transform duration-200 hover:scale-110" key={c.file}>
               <div className="relative size-16 overflow-hidden rounded-[14px] border border-fg/8 bg-fg/5">
                 <Image
                   src={`/channel/${encodeURIComponent(c.file)}`}
                   alt={altText(ui.alt.channel, c.name)}
-                  fill
-                  sizes="64px"
-                  className="object-cover"
+                  width={64}
+                  height={64}
+                  className="size-full object-cover"
                 />
               </div>
               <span className="text-xs font-semibold tracking-[0.03em] text-muted transition-colors duration-300 group-hover:text-accent">{c.name}</span>
             </div>
           ))}
-        </div>
+        </MarqueeTrack>
       </div>
     </div>
   );

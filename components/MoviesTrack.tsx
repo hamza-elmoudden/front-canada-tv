@@ -1,17 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** `alt` is built on the server (MoviesSlider) because this client component has no access to the dictionary. */
 type Movie = { file: string; title: string; alt: string };
+
+const noopSubscribe = () => () => {};
 
 // Scrolling poster track: the poster closest to the horizontal centre grows and rises above its neighbours.
 export function MoviesTrack({ movies }: { movies: Movie[] }) {
   const wrap = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLElement | null)[]>([]);
-  const loop = [...movies, ...movies];
   const [active, setActive] = useState(0);
+  // The loop copy is added after hydration so the posters are not duplicated in the server HTML.
+  const looped = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const loop = looped ? [...movies, ...movies] : movies;
 
   useEffect(() => {
     const el = wrap.current;
@@ -65,7 +69,7 @@ export function MoviesTrack({ movies }: { movies: Movie[] }) {
       io.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [movies.length]);
+  }, [movies.length, looped]);
 
   return (
     <>
@@ -82,7 +86,7 @@ export function MoviesTrack({ movies }: { movies: Movie[] }) {
       <div className="absolute inset-0 bg-bg/30" />
     </div>
     <div ref={wrap} className="relative overflow-x-clip mask-[linear-gradient(90deg,transparent,#000_120px,#000_calc(100%-120px),transparent)]">
-      <div className="flex w-max animate-scroll-rtl [animation-duration:40s] gap-5 py-12 hover:[animation-play-state:paused] motion-reduce:animate-none">
+      <div className={`flex w-max ${looped ? "animate-scroll-rtl" : ""} [animation-duration:40s] gap-5 py-12 hover:[animation-play-state:paused] motion-reduce:animate-none`}>
         {loop.map((m, i) => (
           <figure
             ref={(n) => {

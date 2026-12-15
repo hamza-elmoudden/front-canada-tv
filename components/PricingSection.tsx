@@ -84,7 +84,7 @@ export async function PricingSection({ plans, section, showHeader = true, leaves
         <PlanSlider prev={ui.plans.prev} next={ui.plans.next}>
           {plans.map((plan) => (
             <div key={plan._id} className="w-[360px] shrink-0 snap-center max-md:w-full max-md:max-w-none">
-              <PlanCard plan={toPlanCard(plan, locale, featuredId)} labels={labels} />
+              <PlanCard plan={{ ...toPlanCard(plan, locale, featuredId), description: "" }} labels={labels} />
             </div>
           ))}
         </PlanSlider>

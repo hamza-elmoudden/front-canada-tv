@@ -1,35 +1,50 @@
 import { getI18n } from "@/lib/locale";
-import { TESTIMONIALS, flagEmoji, type Testimonial } from "@/lib/testimonials";
+import { getReviews } from "@/lib/data";
+import { resolveCountry } from "@/lib/testimonials";
+import { MarqueeTrack } from "./MarqueeTrack";
 import { section, sectionHeadCenter, sectionLabel, sectionSubCenter, sectionTitle } from "@/lib/ui";
 
 function Stars({ rating, label }: { rating: number; label: string }) {
   return (
     <div role="img" aria-label={label} className="flex gap-0.5 text-warm">
       {Array.from({ length: 5 }, (_, i) => (
-        <svg key={i} aria-hidden viewBox="0 0 24 24" width={16} height={16} fill={i < rating ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round">
-          <path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95L12 2.5z" />
+        <svg key={i} aria-hidden viewBox="0 0 24 24" width={16} height={16} fill={i < rating ? "currentColor" : "none"}>
+          <use href="#star" />
         </svg>
       ))}
     </div>
   );
 }
 
-type CardProps = { review: Testimonial; country: string; planLabel: string; quote: string; starsLabel: string; hidden?: boolean };
+type CardItem = { id: string; name: string; rating: number; text: string; flag: string; country: string; plan: string };
+type CardProps = { review: CardItem; starsLabel: string };
 
-function ReviewCard({ review, country, planLabel, quote, starsLabel, hidden }: CardProps) {
-  const initials = review.name.split(/[\s-]+/).map((w) => w[0]).join("").slice(0, 2);
+/** One star shape, referenced by every rating via <use>. Fill comes from the referencing <svg>. */
+function StarSprite() {
+  return (
+    <svg aria-hidden width={0} height={0} className="absolute">
+      <symbol id="star" viewBox="0 0 24 24">
+        <path stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95L12 2.5z" />
+      </symbol>
+    </svg>
+  );
+}
+
+function ReviewCard({ review, starsLabel }: CardProps) {
+  const initials = review.name.split(/[\s-]+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return (
     <figure
-      aria-hidden={hidden || undefined}
       className="mr-6 flex w-[340px] shrink-0 flex-col rounded-[20px] border border-line bg-surface p-6 transition duration-300 hover:-translate-y-1 hover:border-accent/40 max-[480px]:w-[280px]"
     >
       <div className="flex items-center justify-between gap-3">
         <Stars rating={review.rating} label={starsLabel} />
-        <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-0.5 text-[0.72rem] font-bold whitespace-nowrap text-accent">
-          {planLabel}
-        </span>
+        {review.plan && (
+          <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-0.5 text-[0.72rem] font-bold whitespace-nowrap text-accent">
+            {review.plan}
+          </span>
+        )}
       </div>
-      <blockquote className="mt-4 mb-6 flex-1 text-[0.95rem] leading-[1.7] text-fg">“{quote}”</blockquote>
+      <blockquote className="mt-4 mb-6 flex-1 text-[0.95rem] leading-[1.7] text-fg">“{review.text}”</blockquote>
       <figcaption className="flex items-center gap-3">
         <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cta text-sm font-extrabold text-ink">
           {initials}
@@ -37,8 +52,8 @@ function ReviewCard({ review, country, planLabel, quote, starsLabel, hidden }: C
         <span className="min-w-0">
           <span className="block font-bold text-fg">{review.name}</span>
           <span className="flex items-center gap-1.5 text-[0.82rem] text-muted">
-            <span aria-hidden className="text-base leading-none">{flagEmoji(review.country)}</span>
-            {country}
+            {review.flag && <span aria-hidden className="text-base leading-none">{review.flag}</span>}
+            {review.country}
           </span>
         </span>
       </figcaption>
@@ -48,37 +63,39 @@ function ReviewCard({ review, country, planLabel, quote, starsLabel, hidden }: C
 
 /** Customer reviews from several countries, in two auto-scrolling rows (home page + plan pages). */
 export async function TestimonialsSection({ id = "testimonials" }: { id?: string }) {
-  if (!TESTIMONIALS.length) return null;
-  const { locale, ui } = await getI18n();
+  const [{ locale, ui, tr }, reviews] = await Promise.all([getI18n(), getReviews()]);
+  const items: CardItem[] = reviews
+    .filter((r) => r.fullname && r.description)
+    .map((r) => {
+      const c = resolveCountry(r.country ?? "", locale);
+      return {
+        id: r._id,
+        name: r.fullname!,
+        rating: Math.min(5, Math.max(1, Math.round(r.stars ?? 5))),
+        text: r.description!,
+        flag: c.flag,
+        country: c.name,
+        plan: tr(r.plan),
+      };
+    });
+  if (!items.length) return null;
   const l = ui.testimonials;
   const headingId = `${id}-title`;
-  const regionNames = new Intl.DisplayNames([locale], { type: "region" });
 
-  const countries = [...new Set(TESTIMONIALS.map((r) => r.country))];
-  const average = TESTIMONIALS.reduce((sum, r) => sum + r.rating, 0) / TESTIMONIALS.length;
+  const countries = new Map(items.filter((r) => r.country).map((r) => [r.country.toLowerCase(), r]));
+  const average = items.reduce((sum, r) => sum + r.rating, 0) / items.length;
   const averageText = average.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-  const card = (review: Testimonial, key: string, hidden: boolean) => (
-    <ReviewCard
-      key={key}
-      review={review}
-      hidden={hidden}
-      country={regionNames.of(review.country) ?? review.country}
-      planLabel={review.plan === 1 ? l.planOne : l.plan.replace("{n}", String(review.plan))}
-      quote={review.text[locale]}
-      starsLabel={l.stars.replace("{n}", String(review.rating))}
-    />
-  );
-
-  // Two rows moving in opposite directions; each list is rendered twice so the -50% translate loops seamlessly.
-  const half = Math.ceil(TESTIMONIALS.length / 2);
+  // Two rows moving in opposite directions; MarqueeTrack adds the copy that makes the -50% translate loop seamlessly.
+  const half = Math.ceil(items.length / 2);
   const rows = [
-    { items: TESTIMONIALS.slice(0, half), anim: "animate-scroll-ltr" },
-    { items: TESTIMONIALS.slice(half), anim: "animate-scroll-rtl" },
+    { items: items.slice(0, half), anim: "animate-scroll-ltr" },
+    { items: items.slice(half), anim: "animate-scroll-rtl" },
   ];
 
   return (
     <section id={id} aria-labelledby={headingId} className={`${section} relative isolate overflow-hidden px-0! max-[480px]:px-0!`}>
+      <StarSprite />
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute -top-40 -left-40 size-[560px] rounded-full opacity-[0.10] blur-3xl bg-[radial-gradient(circle_at_center,var(--color-sky),var(--color-lavender)_55%,transparent_70%)]" />
       </div>
@@ -97,16 +114,16 @@ export async function TestimonialsSection({ id = "testimonials" }: { id?: string
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-[2rem] leading-none font-black text-fg">{countries.length}</span>
+            <span className="text-[2rem] leading-none font-black text-fg">{countries.size}</span>
             <span className="text-xs text-muted">{l.countries}</span>
           </div>
         </div>
 
         <ul className="mt-6 flex flex-wrap justify-center gap-2">
-          {countries.map((code) => (
-            <li key={code} className="flex items-center gap-1.5 rounded-full border border-line bg-fg/4 px-3 py-1 text-[0.82rem] font-semibold text-muted">
-              <span aria-hidden className="text-base leading-none">{flagEmoji(code)}</span>
-              {regionNames.of(code)}
+          {[...countries].map(([key, c]) => (
+            <li key={key} className="flex items-center gap-1.5 rounded-full border border-line bg-fg/4 px-3 py-1 text-[0.82rem] font-semibold text-muted">
+              {c.flag && <span aria-hidden className="text-base leading-none">{c.flag}</span>}
+              {c.country}
             </li>
           ))}
         </ul>
@@ -118,16 +135,15 @@ export async function TestimonialsSection({ id = "testimonials" }: { id?: string
             key={r}
             className="overflow-hidden mask-[linear-gradient(90deg,transparent,#000_80px,#000_calc(100%-80px),transparent)] motion-reduce:overflow-x-auto motion-reduce:mask-none"
           >
-            <div
-              className={`flex w-max py-2 motion-reduce:pl-6 ${row.anim} hover:[animation-play-state:paused] motion-reduce:animate-none`}
+            <MarqueeTrack
+              animation={`${row.anim} motion-reduce:animate-none`}
+              className="flex w-max py-2 motion-reduce:pl-6 hover:[animation-play-state:paused]"
               style={{ animationDuration: `${row.items.length * 9}s` }}
             >
-              {row.items.map((review, i) => card(review, `a${i}`, false))}
-              {/* Duplicate set for the seamless loop; hidden from assistive tech and skipped when motion is reduced. */}
-              <div className="contents motion-reduce:hidden">
-                {row.items.map((review, i) => card(review, `b${i}`, true))}
-              </div>
-            </div>
+              {row.items.map((review) => (
+                <ReviewCard key={review.id} review={review} starsLabel={l.stars.replace("{n}", String(review.rating))} />
+              ))}
+            </MarqueeTrack>
           </div>
         ))}
       </div>
