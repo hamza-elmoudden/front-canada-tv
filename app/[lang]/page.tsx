@@ -5,6 +5,7 @@ import { FeaturesSection } from "@/components/FeaturesSection";
 import { FreeTrialSection } from "@/components/FreeTrialSection";
 import { Hero } from "@/components/Hero";
 import { InfoSections } from "@/components/InfoSections";
+import { SeoGuide } from "@/components/SeoGuide";
 import { MoviesSlider } from "@/components/MoviesSlider";
 import { JsonLd } from "@/components/JsonLd";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
@@ -57,6 +58,7 @@ export default async function HomePage() {
       <PricingSection plans={plans} section={planSection} leaves />
       <WaveDivider />
       <FaqSection faq={faq} />
+      <SeoGuide plans={plans} />
       <WhatsAppButton href={whatsappLink(contact)} label={ui.contact.whatsapp} />
     </>
   );
