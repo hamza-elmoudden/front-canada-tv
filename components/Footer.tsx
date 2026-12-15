@@ -68,7 +68,7 @@ export async function Footer({ footer, contact, nav, year }: Props) {
           {wa && (
             <a href={wa} className={`${contactItem} hover:text-accent`} target="_blank" rel="noopener noreferrer">
               <span className={contactIcon} aria-hidden>💬</span>
-              {contact?.whatsapp}
+              WhatsApp
             </a>
           )}
           {facebook && (

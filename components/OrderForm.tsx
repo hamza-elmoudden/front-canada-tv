@@ -23,10 +23,25 @@ type Props = {
 export function OrderForm({ planId, whatsappHref: waBase, whatsappText, price, locale, labels }: Props) {
   const ui = { order: labels };
   const currency = useCurrency();
-  const whatsappHref = waBase
-    ? `${waBase}?text=${encodeURIComponent(`${whatsappText} (${formatPrice(price, currency, locale)})`)}`
-    : null;
-  const [state, action, pending] = useActionState(createOrder, initial);
+  const planLine = `${whatsappText} (${formatPrice(price, currency, locale)})`;
+  const whatsappHref = waBase ? `${waBase}?text=${encodeURIComponent(planLine)}` : null;
+
+  // Saves the order, then opens WhatsApp with the plan, price, full name and email already written.
+  async function submit(prev: FormState, form: FormData): Promise<FormState> {
+    const result = await createOrder(prev, form);
+    if (result.status === "success" && waBase) {
+      const text = [
+        planLine,
+        `${labels.fullname}: ${String(form.get("fullname") ?? "").trim()}`,
+        `${labels.email}: ${String(form.get("email") ?? "").trim()}`,
+      ].join("\n");
+      // External wa.me URL, not a Next.js route.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = `${waBase}?text=${encodeURIComponent(text)}`;
+    }
+    return result;
+  }
+  const [state, action, pending] = useActionState(submit, initial);
 
   return (
     <div className={formCard}>

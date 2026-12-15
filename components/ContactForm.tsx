@@ -9,9 +9,31 @@ import { btnPrimary, fieldInput, fieldLabel, formCard, formGrid, formMsgErr, for
 
 const initial: FormState = { status: "idle", message: "" };
 
-export function ContactForm({ locale, labels, trialSubject }: { locale: Locale; labels: Dict["contact"]; trialSubject: string }) {
+type Props = { locale: Locale; labels: Dict["contact"]; trialSubject: string; whatsappHref?: string | null };
+
+export function ContactForm({ locale, labels, trialSubject, whatsappHref }: Props) {
   const ui = { contact: labels };
-  const [state, action, pending] = useActionState(createSubmission, initial);
+
+  // A free-test request is also sent to WhatsApp so it gets answered quickly.
+  async function submit(prev: FormState, form: FormData): Promise<FormState> {
+    const result = await createSubmission(prev, form);
+    const subject = String(form.get("title") ?? "").trim();
+    if (result.status === "success" && whatsappHref && subject === trialSubject) {
+      const text = [
+        subject,
+        `${labels.fullname}: ${String(form.get("fullname") ?? "").trim()}`,
+        `${labels.email}: ${String(form.get("email") ?? "").trim()}`,
+        String(form.get("description") ?? "").trim(),
+      ]
+        .filter(Boolean)
+        .join("\n");
+      // External wa.me URL, not a Next.js route.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = `${whatsappHref}?text=${encodeURIComponent(text)}`;
+    }
+    return result;
+  }
+  const [state, action, pending] = useActionState(submit, initial);
 
   if (state.status === "success") {
     return (
