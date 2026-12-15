@@ -34,7 +34,6 @@ export default async function ContactPage() {
                 <span className={featureIcon} aria-hidden>💬</span>
                 <div className="break-words whitespace-pre-line">
                   <h3 className="block text-xs font-semibold tracking-[0.05em] text-muted uppercase">{ui.contact.whatsapp}</h3>
-                  {contact?.whatsapp}
                 </div>
               </a>
             )}
@@ -66,7 +65,7 @@ export default async function ContactPage() {
               </div>
             )}
           </div>
-          <ContactForm locale={locale} labels={ui.contact} trialSubject={ui.hero.trial.subject} />
+          <ContactForm whatsappHref={wa} locale={locale} labels={ui.contact} trialSubject={ui.hero.trial.subject} />
         </div>
       </section>
     </>
