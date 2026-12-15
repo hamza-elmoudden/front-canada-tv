@@ -65,6 +65,17 @@ const dictionary = {
         [CLAIMS.uptime.en, "Uptime"],
       ],
     },
+    freeTrial: {
+      label: "Free trial",
+      title: "Free test for 24 hours",
+      sub: "Try the service on your own devices before you buy.",
+      steps: [
+        ["Request your test", "Send us the short contact form with your details."],
+        ["Get your access", "We contact you with your login and setup instructions."],
+        ["Test for 24 hours", "Check the channels, picture quality and stability, then choose a plan if you like it."],
+      ],
+      cta: "Request my free test",
+    },
     channelsLabel: "Channels included",
     alt: {
       hero: "IPTV Canada: live Canadian TV channels, sports and movies on a Smart TV",
@@ -249,6 +260,17 @@ const dictionary = {
         ["24/7", "Soutien"],
         [CLAIMS.uptime.fr, "Disponibilité"],
       ],
+    },
+    freeTrial: {
+      label: "Essai gratuit",
+      title: "Essai gratuit de 24 heures",
+      sub: "Essayez le service sur vos propres appareils avant d'acheter.",
+      steps: [
+        ["Demandez votre essai", "Envoyez-nous le court formulaire de contact avec vos coordonnées."],
+        ["Recevez votre accès", "Nous vous contactons avec vos identifiants et les instructions d'installation."],
+        ["Testez pendant 24 heures", "Vérifiez les chaînes, la qualité d'image et la stabilité, puis choisissez un forfait s'il vous convient."],
+      ],
+      cta: "Demander mon essai gratuit",
     },
     channelsLabel: "Chaînes incluses",
     alt: {
