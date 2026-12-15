@@ -333,7 +333,7 @@ const dictionary = {
     },
     faq: {
       label: "FAQ",
-      title: "Tout ce que vous devez savoir",
+      title: "FAQ IPTV au Québec",
       empty: "Aucune question pour le moment.",
     },
     blog: {
